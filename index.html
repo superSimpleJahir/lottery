@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description"
+    content="Premium Lottery Winner Picker - A highly interactive, beautiful, and bilingual raffle drawer with glassmorphism UI, custom sound synthesis, and real-time canvas confetti.">
+  <title>Premium Lottery Winner Picker | প্রিমিয়াম লটারি উইনার পিকার</title>
+
+  <!-- Google Fonts: Inter & Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800;900&display=swap"
+    rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Canvas Confetti CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            outfit: ['Outfit', 'sans-serif'],
+          },
+          colors: {
+            gold: {
+              400: '#fbbf24',
+              500: '#f59e0b',
+              600: '#d97706',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Custom CSS for Premium Design Aesthetics -->
+  <style>
+    /* Gradient Flow Background Animation */
+    @keyframes gradientFlow {
+      0% {
+        background-position: 0% 50%;
+      }
+
+      50% {
+        background-position: 100% 50%;
+      }
+
+      100% {
+        background-position: 0% 50%;
+      }
+    }
+
+    .animate-gradient-flow {
+      background-size: 200% 200%;
+      animation: gradientFlow 18s ease infinite;
+    }
+
+    /* Floating Abstract Blobs */
+    @keyframes floatBlob1 {
+
+      0%,
+      100% {
+        transform: translate(0px, 0px) scale(1);
+      }
+
+      33% {
+        transform: translate(30px, -50px) scale(1.1);
+      }
+
+      66% {
+        transform: translate(-20px, 20px) scale(0.95);
+      }
+    }
+
+    @keyframes floatBlob2 {
+
+      0%,
+      100% {
+        transform: translate(0px, 0px) scale(1);
+      }
+
+      50% {
+        transform: translate(-40px, 40px) scale(1.15);
+      }
+    }
+
+    .animate-blob-1 {
+      animation: floatBlob1 15s infinite ease-in-out;
+    }
+
+    .animate-blob-2 {
+      animation: floatBlob2 18s infinite ease-in-out;
+    }
+
+    /* Custom Scrollbar for Textarea and Winner History */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.02);
+      border-radius: 10px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 10px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    /* Shimmer Effect for Buttons */
+    .shimmer-btn {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .shimmer-btn::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: linear-gradient(45deg,
+          transparent 45%,
+          rgba(255, 255, 255, 0.1) 50%,
+          transparent 55%);
+      transform: rotate(45deg);
+      transition: all 0.3s ease;
+      pointer-events: none;
+    }
+
+    .shimmer-btn:hover::after {
+      left: 100%;
+      top: 100%;
+      transition: all 0.7s ease-in-out;
+    }
+
+    /* Golden text shine for the Winner */
+    @keyframes goldShine {
+      0% {
+        background-position: -200% center;
+      }
+
+      100% {
+        background-position: 200% center;
+      }
+    }
+
+    .text-gold-shine {
+      background: linear-gradient(90deg, #ffe066 0%, #f59e0b 50%, #ffe066 100%);
+      background-size: 200% auto;
+      color: transparent;
+      -webkit-background-clip: text;
+      background-clip: text;
+      animation: goldShine 3s linear infinite;
+    }
+
+    /* Premium Glow and Pulse animations */
+    .glow-purple {
+      box-shadow: 0 0 25px -5px rgba(168, 85, 247, 0.4);
+    }
+
+    .glow-gold {
+      box-shadow: 0 0 35px -5px rgba(245, 158, 11, 0.5);
+    }
+
+    /* Trophy Spin & Float animation inside modal */
+    @keyframes trophyBounce {
+
+      0%,
+      100% {
+        transform: translateY(0) rotate(0deg) scale(1);
+      }
+
+      50% {
+        transform: translateY(-10px) rotate(5deg) scale(1.05);
+      }
+    }
+
+    .animate-trophy {
+      animation: trophyBounce 3s ease-in-out infinite;
+    }
+
+    /* Modal Scale-in transition */
+    .modal-enter {
+      opacity: 0;
+      transform: scale(0.9);
+    }
+
+    .modal-enter-active {
+      opacity: 1;
+      transform: scale(1);
+      transition: opacity 0.3s ease-out, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+  </style>
+</head>
+
+<body
+  class="bg-slate-950 min-h-screen text-slate-100 font-sans flex flex-col items-center justify-between p-4 md:p-8 overflow-x-hidden relative animate-gradient-flow bg-gradient-to-br from-slate-950 via-indigo-950 to-purple-950">
+
+  <!-- Floating Ambient Decorative Blobs -->
+  <div
+    class="animate-blob-1 absolute top-10 left-10 w-96 h-96 bg-purple-600/15 rounded-full blur-[100px] pointer-events-none z-0">
+  </div>
+  <div
+    class="animate-blob-2 absolute bottom-10 right-10 w-[450px] h-[450px] bg-blue-600/15 rounded-full blur-[120px] pointer-events-none z-0">
+  </div>
+
+  <!-- App Wrapper -->
+  <div class="w-full max-w-6xl mx-auto flex flex-col gap-6 md:gap-8 z-10">
+
+    <!-- Header Section -->
+    <header
+      class="flex flex-col md:flex-row items-center justify-between gap-4 bg-slate-900/40 backdrop-blur-xl border border-white/10 rounded-2xl p-4 md:px-8 shadow-xl">
+      <div class="flex items-center gap-3">
+        <!-- Golden Decorative Trophy Icon -->
+        <div
+          class="bg-gradient-to-br from-purple-500 to-indigo-600 p-2.5 rounded-xl shadow-lg shadow-indigo-500/25 border border-purple-400/20">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-yellow-300" fill="none" viewBox="0 0 24 24"
+            stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5a2 2 0 10-2 2h2zm0 13H9m3 0h3M4 11v.75a8.25 8.25 0 0013.84 6.01M20 11v.75a8.25 8.25 0 01-13.84 6.01" />
+          </svg>
+        </div>
+        <div>
+          <h1 id="app-title"
+            class="font-outfit font-extrabold text-xl md:text-2xl bg-gradient-to-r from-white via-slate-200 to-purple-300 bg-clip-text text-transparent">
+            Premium Lottery Winner Picker
+          </h1>
+          <p id="app-subtitle" class="text-xs md:text-sm text-slate-400 font-medium">
+            Draw random winners with stunning animations and sound effects
+          </p>
+        </div>
+      </div>
+
+      <!-- Controls (Mute & Language Toggle) -->
+      <div class="flex items-center gap-3 w-full md:w-auto justify-end">
+        <!-- Speaker / Mute Button -->
+        <button id="sound-btn"
+          class="p-2.5 rounded-xl bg-slate-800/60 backdrop-blur-md border border-white/10 text-slate-300 hover:text-white hover:bg-slate-700/60 transition-all duration-300 flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-purple-500"
+          aria-label="Mute sound effects">
+          <!-- Unmuted Icon -->
+          <svg id="sound-unmuted-icon" xmlns="http://www.w3.org/2000/svg" class="w-5.5 h-5.5" fill="none"
+            viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M15.536 8.464a5 5 0 010 7.072M18.364 5.636a9 9 0 010 12.728M12 18.75V5.25L7.75 9.5H4.5v5h3.25L12 18.75z" />
+          </svg>
+          <!-- Muted Icon (Hidden by default) -->
+          <svg id="sound-muted-icon" xmlns="http://www.w3.org/2000/svg" class="w-5.5 h-5.5 hidden text-red-400"
+            fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M17.25 9.75L19.5 12m0 0l2.25 2.25M19.5 12l2.25-2.25M19.5 12l-2.25 2.25m-10.5-6L4.5 9.5H2.25v5h2.25l4.5 3.75V5.25z" />
+          </svg>
+        </button>
+
+        <!-- Dynamic Language Selector (EN / BN) -->
+        <div
+          class="relative flex items-center bg-slate-800/80 backdrop-blur-md border border-white/10 rounded-xl p-1 select-none">
+          <button id="lang-en" onclick="setLanguage('en')"
+            class="px-3.5 py-1 text-xs md:text-sm font-semibold rounded-lg transition-all duration-300 bg-purple-600 text-white shadow-md focus:outline-none">
+            EN
+          </button>
+          <button id="lang-bn" onclick="setLanguage('bn')"
+            class="px-3.5 py-1 text-xs md:text-sm font-semibold rounded-lg transition-all duration-300 text-slate-400 hover:text-slate-200 focus:outline-none">
+            বাংলা
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Dashboard Grid -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+
+      <!-- Input Panel (Left Column) -->
+      <section
+        class="lg:col-span-5 bg-slate-900/40 backdrop-blur-xl border border-white/10 rounded-2xl p-5 md:p-6 shadow-xl flex flex-col justify-between gap-4">
+        <div>
+          <label id="input-label" for="participant-input"
+            class="block font-outfit font-semibold text-lg text-slate-200 mb-2">
+            Enter Participant Names
+          </label>
+          <textarea id="participant-input"
+            class="w-full h-64 md:h-72 bg-slate-950/60 backdrop-blur-md border border-white/10 rounded-xl p-4 text-slate-100 placeholder-slate-500 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 focus:outline-none transition-all duration-300 text-sm leading-relaxed resize-none"
+            placeholder="Names can be separated by commas, spaces, or new lines"></textarea>
+          <p id="duplicate-note" class="text-xs text-slate-400 mt-2 font-medium">
+            Duplicates & empty spaces will be automatically cleaned up.
+          </p>
+        </div>
+
+        <!-- Time Duration Input -->
+        <div class="mt-2">
+          <label id="time-input-label" for="lottery-duration-input"
+            class="block text-xs uppercase tracking-wider text-slate-400 font-bold mb-1.5">
+            Duration (seconds)
+          </label>
+          <div class="relative flex items-center">
+            <input id="lottery-duration-input" type="number" min="1" step="1"
+              class="w-full bg-slate-950/60 backdrop-blur-md border border-white/10 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-600 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 focus:outline-none transition-all duration-300 text-sm font-semibold"
+              placeholder="Default: 30s">
+            <span class="absolute right-4 text-xs font-bold text-slate-500">sec</span>
+          </div>
+        </div>
+
+        <!-- Information Cards -->
+        <div class="flex flex-col gap-3 mt-2">
+          <div class="grid grid-cols-2 gap-3">
+            <!-- Total Count Card -->
+            <div class="bg-slate-950/50 border border-white/5 rounded-xl p-3 flex flex-col justify-center">
+              <span id="label-total-participants"
+                class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Total Participants</span>
+              <span id="count-total"
+                class="font-outfit font-extrabold text-xl md:text-2xl text-purple-400 mt-0.5">0</span>
+            </div>
+            <!-- Valid Names Card -->
+            <div class="bg-slate-950/50 border border-white/5 rounded-xl p-3 flex flex-col justify-center">
+              <span id="label-valid-names" class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Total
+                Valid Names</span>
+              <span id="count-valid"
+                class="font-outfit font-extrabold text-xl md:text-2xl text-emerald-400 mt-0.5">0</span>
+            </div>
+          </div>
+
+          <!-- Status Indicator Card -->
+          <div class="bg-slate-950/50 border border-white/5 rounded-xl p-3.5 flex items-center justify-between">
+            <div class="flex flex-col">
+              <span id="label-status" class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Lottery
+                Status</span>
+              <span id="status-value" class="font-outfit font-bold text-sm text-slate-300 mt-0.5">Ready</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="status-pulse" class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span id="status-badge"
+                class="text-[10px] uppercase font-extrabold bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-md">OK</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Draw Machine Panel (Right Column) -->
+      <section
+        class="lg:col-span-7 bg-slate-900/40 backdrop-blur-xl border border-white/10 rounded-2xl p-5 md:p-6 shadow-xl flex flex-col justify-between gap-6 relative overflow-hidden">
+
+        <!-- Large Shuffling Board -->
+        <div
+          class="relative bg-slate-950/80 border border-white/5 rounded-2xl min-h-[220px] flex items-center justify-center flex-1 p-6 text-center shadow-inner">
+          <!-- Background Grid Deco -->
+          <div
+            class="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.01)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.01)_1px,transparent_1px)] bg-[size:16px_16px] pointer-events-none rounded-2xl">
+          </div>
+
+          <!-- Shuffle Text Display -->
+          <div class="z-10 flex flex-col items-center gap-3">
+            <span id="shuffle-glow-ring"
+              class="absolute w-48 h-48 rounded-full bg-purple-500/5 blur-[40px] pointer-events-none"></span>
+            <div id="shuffling-text"
+              class="font-outfit font-extrabold text-3xl md:text-5xl text-purple-200 tracking-wide select-none drop-shadow-lg transition-all duration-150 break-all leading-tight uppercase">
+              Waiting for Lottery
+            </div>
+            <div id="shuffling-sub"
+              class="text-xs md:text-sm text-slate-400 font-semibold tracking-wider uppercase opacity-60"></div>
+          </div>
+        </div>
+
+        <!-- Timer & Shuffling Details (Visible during draw) -->
+        <div id="timer-bar-container"
+          class="hidden flex flex-col md:flex-row items-center gap-5 justify-between bg-slate-950/40 border border-white/5 rounded-xl p-4 transition-all duration-500">
+          <div class="flex items-center gap-4">
+            <!-- Circular SVG Countdown Progress Bar -->
+            <div class="relative w-16 h-16 flex items-center justify-center shrink-0">
+              <svg class="w-full h-full transform -rotate-90">
+                <circle cx="32" cy="32" r="28" stroke="rgba(255,255,255,0.05)" stroke-width="4.5" fill="transparent" />
+                <circle id="timerCircle" cx="32" cy="32" r="28" stroke="url(#timerGrad)" stroke-width="4.5"
+                  fill="transparent" stroke-linecap="round" stroke-dasharray="175.9" stroke-dashoffset="0"
+                  class="transition-all duration-1000 ease-linear" />
+                <defs>
+                  <linearGradient id="timerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#a855f7" />
+                    <stop offset="100%" stop-color="#ec4899" />
+                  </linearGradient>
+                </defs>
+              </svg>
+              <!-- Number display inside circular bar -->
+              <span id="timer-counter" class="absolute font-outfit font-black text-lg text-white">60</span>
+            </div>
+            <div>
+              <span id="label-countdown"
+                class="text-xs uppercase font-extrabold text-slate-400 tracking-wider">Countdown</span>
+              <p id="timer-status-text" class="text-sm font-bold text-purple-300 mt-0.5">Lottery Running...</p>
+            </div>
+          </div>
+
+          <!-- Linear progress bar to complement the circular one -->
+          <div class="w-full md:w-48 bg-slate-900 border border-white/5 h-2 rounded-full overflow-hidden">
+            <div id="timer-linear-progress"
+              class="bg-gradient-to-r from-purple-500 to-pink-500 h-full rounded-full transition-all duration-1000 ease-linear"
+              style="width: 100%;"></div>
+          </div>
+        </div>
+
+        <!-- Dynamic Control Panel Actions -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <!-- Start Lottery Button -->
+          <button id="start-btn" onclick="startLottery()"
+            class="shimmer-btn sm:col-span-1 py-3.5 px-6 rounded-xl font-outfit font-bold text-sm tracking-wide text-white bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 active:scale-95 shadow-lg shadow-purple-500/25 border border-purple-400/20 transition-all duration-300 flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-purple-500">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-purple-200" viewBox="0 0 20 20"
+              fill="currentColor">
+              <path fill-rule="evenodd"
+                d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z"
+                clip-rule="evenodd" />
+            </svg>
+            <span id="txt-start-btn">Start Lottery</span>
+          </button>
+
+          <!-- Pick Again Button -->
+          <button id="pick-again-btn" onclick="pickAgain()"
+            class="shimmer-btn sm:col-span-1 py-3.5 px-6 rounded-xl font-outfit font-bold text-sm tracking-wide text-slate-900 bg-gradient-to-r from-gold-400 via-amber-400 to-gold-500 hover:from-gold-300 hover:via-amber-300 hover:to-gold-400 active:scale-95 shadow-lg shadow-amber-500/20 border border-yellow-300/30 transition-all duration-300 flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-amber-500 disabled:opacity-50 disabled:cursor-not-allowed">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-amber-950" viewBox="0 0 20 20"
+              fill="currentColor">
+              <path fill-rule="evenodd"
+                d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z"
+                clip-rule="evenodd" />
+            </svg>
+            <span id="txt-pick-again-btn">Pick Again</span>
+          </button>
+
+          <!-- Reset Lottery Button -->
+          <button id="reset-btn" onclick="resetLottery()"
+            class="py-3.5 px-6 rounded-xl font-outfit font-bold text-sm tracking-wide text-slate-300 bg-slate-800/80 hover:bg-slate-700 hover:text-white border border-white/5 active:scale-95 transition-all duration-300 flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-slate-500">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-slate-400" viewBox="0 0 20 20"
+              fill="currentColor">
+              <path fill-rule="evenodd"
+                d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z"
+                clip-rule="evenodd" />
+            </svg>
+            <span id="txt-reset-btn">Reset Lottery</span>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Winner History Panel -->
+    <section
+      class="bg-slate-900/40 backdrop-blur-xl border border-white/10 rounded-2xl p-5 md:p-6 shadow-xl flex flex-col gap-4">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <div class="flex items-center gap-2">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5.5 h-5.5 text-purple-400" fill="none" viewBox="0 0 24 24"
+            stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+          </svg>
+          <h2 id="history-title" class="font-outfit font-bold text-lg text-slate-200">
+            Winner History
+          </h2>
+        </div>
+        <!-- Round Tracker Badge -->
+        <span id="round-badge"
+          class="text-xs font-semibold bg-purple-500/10 border border-purple-500/20 text-purple-400 px-3 py-1 rounded-full">
+          Round: 0
+        </span>
+      </div>
+
+      <!-- Scrollable History Container -->
+      <div id="history-list" class="max-h-60 overflow-y-auto flex flex-col gap-2.5 pr-1">
+        <!-- Empty State Placeholder -->
+        <div id="history-empty" class="text-center py-8 text-sm text-slate-500 font-medium">
+          No drawings completed yet.
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer
+      class="text-center py-4 text-xs text-slate-500 border-t border-white/5 mt-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <p>&copy; 2026 Premium Raffle Draw. Designed for Ultimate Fair drawings.</p>
+      <div class="flex gap-4">
+        <span class="hover:text-slate-400 transition-colors">HTML5</span>
+        <span class="hover:text-slate-400 transition-colors">Tailwind CSS</span>
+        <span class="hover:text-slate-400 transition-colors">Canvas Confetti</span>
+        <span class="hover:text-slate-400 transition-colors">Web Audio API</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- GRAND WINNER OVERLAY MODAL -->
+  <div id="winner-modal" class="fixed inset-0 z-50 flex items-center justify-center px-4 hidden">
+    <!-- Semi-transparent blurred backdrop -->
+    <div onclick="closeModal()" class="absolute inset-0 bg-black/75 backdrop-blur-xl transition-all duration-300"></div>
+
+    <!-- Modal Card (Premium Glassmorphism + Glow) -->
+    <div id="winner-modal-card"
+      class="modal-enter relative w-full max-w-lg bg-slate-900/90 backdrop-blur-2xl border border-yellow-500/30 rounded-3xl p-8 text-center shadow-2xl glow-gold z-10 max-h-[90vh] overflow-y-auto flex flex-col items-center">
+
+      <!-- Ambient Sparkle Light Behind Trophy -->
+      <div
+        class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-48 h-48 bg-yellow-500/20 rounded-full blur-[60px] pointer-events-none">
+      </div>
+
+      <!-- Animated SVG Golden Trophy -->
+      <div
+        class="animate-trophy inline-flex items-center justify-center p-5 bg-gradient-to-br from-yellow-300 via-amber-400 to-amber-600 rounded-full shadow-lg shadow-amber-500/30 border border-yellow-300/30 mb-6 shrink-0 relative">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-16 h-16 text-yellow-100" fill="none" viewBox="0 0 24 24"
+          stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M12 15v2m-6 4h12m-6-4h.01M4 7h16M4 7a3 3 0 003 3h10a3 3 0 003-3M4 7c0-1.657 1.343-3 3-3h10c1.657 0 3 1.343 3 3M7 10v4a5 5 0 0010 0v-4" />
+        </svg>
+        <!-- Mini floating sparkles -->
+        <span class="absolute -top-1 -right-1 text-xl">✨</span>
+        <span class="absolute -bottom-2 -left-2 text-xl">✨</span>
+      </div>
+
+      <!-- Header Labels -->
+      <span id="modal-congrats-title"
+        class="text-xs uppercase font-extrabold tracking-widest text-yellow-400 bg-yellow-500/10 border border-yellow-500/20 px-3 py-1 rounded-full mb-3 shadow-inner">
+        Congratulations
+      </span>
+      <h3 id="modal-winner-title" class="font-outfit font-black text-xl text-slate-400 tracking-wider">
+        🏆 Winner
+      </h3>
+
+      <!-- Grand Champion Name with Gold Shine & Glow -->
+      <div id="modal-winner-name"
+        class="text-gold-shine font-outfit font-black text-4xl md:text-6xl my-4 py-2 uppercase drop-shadow-[0_4px_12px_rgba(245,158,11,0.2)] break-all leading-tight select-all">
+        CHAMPION NAME
+      </div>
+
+      <!-- Motivational Subtitle -->
+      <p id="modal-congrats-msg" class="text-sm text-slate-300 max-w-sm font-medium mb-8 leading-relaxed">
+        You have won this round fairly by the power of random selection! Enjoy the glory!
+      </p>
+
+      <!-- Modal Actions -->
+      <div class="flex flex-col sm:flex-row items-center gap-3 w-full">
+        <!-- Pick Again Button inside Modal -->
+        <button onclick="pickAgainFromModal()"
+          class="shimmer-btn w-full py-3.5 px-6 rounded-xl font-outfit font-bold text-sm tracking-wide text-slate-900 bg-gradient-to-r from-gold-400 via-amber-400 to-gold-500 hover:from-gold-300 hover:via-amber-300 hover:to-gold-400 active:scale-95 border border-yellow-300/30 transition-all duration-300 flex items-center justify-center gap-2 focus:outline-none">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-amber-950" viewBox="0 0 20 20"
+            fill="currentColor">
+            <path fill-rule="evenodd"
+              d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z"
+              clip-rule="evenodd" />
+          </svg>
+          <span id="txt-modal-draw-btn">Again Draw</span>
+        </button>
+
+        <!-- Close Button -->
+        <button onclick="closeModal()"
+          class="w-full py-3.5 px-6 rounded-xl font-outfit font-bold text-sm tracking-wide text-slate-300 bg-slate-800 hover:bg-slate-700 hover:text-white border border-white/5 active:scale-95 transition-all duration-300 flex items-center justify-center gap-2 focus:outline-none">
+          <span id="txt-modal-close-btn">Close</span>
+        </button>
+      </div>
+
+      <!-- Close icon button top-right -->
+      <button onclick="closeModal()"
+        class="absolute top-4 right-4 text-slate-500 hover:text-slate-300 transition-colors p-1.5 focus:outline-none rounded-lg hover:bg-white/5">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+          stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+
+  <!-- PREMIUM MODULAR JAVASCRIPT SYSTEM -->
+  <script>
+    // ==================================================
+    // GLOBAL STATE MANAGEMENT
+    // ==================================================
+    let state = {
+      names: [],                 // Full list of entered names (raw split)
+      activeNamesPool: [],       // Current pool of active names remaining for draw
+      winnersHistory: [],        // Saved round history: [{ round, name, timestamp }]
+      lotteryState: 'ready',     // 'ready', 'running', 'finished'
+      language: 'en',            // 'en' or 'bn'
+      isMuted: false,            // Mute audio state
+      roundCount: 0              // Incrementing lottery drawings round counter
+    };
+
+    // Shuffling Interval and Timer references
+    let shuffleInterval = null;
+    let countdownTimeout = null;
+    let timerInterval = null;
+    let soundTimer = null;
+
+    // Dynamic draw duration (user configurable, default 30s)
+    let drawDurationSeconds = 30;
+    let timeRemaining = drawDurationSeconds;
+
+    // Translation Directory containing exact requirements
+    const i18n = {
+      en: {
+        title: "Premium Lottery Winner Picker",
+        subtitle: "Draw random winners with stunning animations and sound effects",
+        inputLabel: "Enter Participant Names",
+        placeholder: "Names can be separated by commas, spaces, or new lines",
+        totalParticipants: "Total Participants",
+        validNamesCount: "Total Valid Names",
+        statusLabel: "Lottery Status",
+        ready: "Ready",
+        running: "Lottery Running...",
+        finished: "Finished",
+        waitingText: "Waiting for Lottery",
+        countdownText: "Countdown",
+        startBtn: "Start Lottery",
+        resetBtn: "Reset Lottery",
+        pickAgainBtn: "Pick Again",
+        congratsTitle: "Congratulations",
+        winnerTitle: "🏆 Winner",
+        closeBtn: "Close",
+        historyTitle: "Winner History",
+        historyEmpty: "No drawings completed yet.",
+        roundLabel: "Round",
+        duplicateNote: "Duplicates & empty spaces will be automatically cleaned up.",
+        errorNoNames: "Please enter at least one valid participant name!",
+        errorRunning: "Lottery is currently running!",
+        historyRound: "Round",
+        historyTime: "Time Won",
+        againDrawBtn: "Again Draw",
+        timeInputLabel: "Duration (seconds)",
+        timePlaceholder: "Default: 30s"
+      },
+      bn: {
+        title: "প্রিমিয়াম লটারি উইনার পিকার",
+        subtitle: "আকর্ষণীয় অ্যানিমেশন এবং সাউন্ড ইফেক্ট সহ লটারি ড্র করুন",
+        inputLabel: "নাম লিখুন",
+        placeholder: "কমা, স্পেস অথবা এন্টারের মাধ্যমে আলাদা করে লিখুন",
+        totalParticipants: "অংশগ্রহণকারী",
+        validNamesCount: "সঠিক নাম সংখ্যা",
+        statusLabel: "লটারি স্ট্যাটাস",
+        ready: "প্রস্তুত",
+        running: "লটারি চলছে...",
+        finished: "শেষ হয়েছে",
+        waitingText: "লটারির জন্য অপেক্ষা করা হচ্ছে",
+        countdownText: "কাউন্টডাউন",
+        startBtn: "লটারি শুরু করুন",
+        resetBtn: "রিসেট করুন",
+        pickAgainBtn: "আবার ড্র করুন",
+        congratsTitle: "অভিনন্দন",
+        winnerTitle: "🏆 বিজয়ী",
+        closeBtn: "বন্ধ করুন",
+        historyTitle: "উইনার হিস্টোরি",
+        historyEmpty: "এখনো কোনো লটারি ড্র করা হয়নি।",
+        roundLabel: "রাউন্ড",
+        duplicateNote: "ডুপ্লিকেট এবং খালি নাম স্বয়ংক্রিয়ভাবে মুছে ফেলা হবে।",
+        errorNoNames: "অনুগ্রহ করে অন্তত একটি সঠিক নাম লিখুন!",
+        errorRunning: "লটারি বর্তমানে চলছে!",
+        historyRound: "রাউন্ড",
+        historyTime: "ড্র এর সময়",
+        againDrawBtn: "আবার ড্র করুন",
+        timeInputLabel: "সময়সীমা (সেকেন্ড)",
+        timePlaceholder: "ডিফল্ট: ৩০ সেকেন্ড"
+      }
+    };
+
+
+    // ==================================================
+    // WEB AUDIO API SOUND GENERATION ENGINE
+    // ==================================================
+    let audioCtx = null;
+
+    /**
+     * Initializes the AudioContext in compliance with browser security models
+     */
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    /**
+     * Synthesizes a clean, high-frequency digital clock click/tick sound
+     */
+    function playTickSound() {
+      if (state.isMuted) return;
+      initAudio();
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1100, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.04);
+
+        gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.04);
+
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.05);
+      } catch (err) {
+        console.error("Audio Synthesis Tick error:", err);
+      }
+    }
+
+    /**
+     * Synthesizes a pulsing, rising frequency tension synth sweep
+     * @param {number} speedRatio - Number between 0 and 1, representing time progress
+     */
+    function playTensionSweep(speedRatio) {
+      if (state.isMuted) return;
+      initAudio();
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.type = 'triangle';
+        // Pitch increases as we approach 0 seconds
+        const baseFrequency = 110 + (speedRatio * 180);
+        osc.frequency.setValueAtTime(baseFrequency, audioCtx.currentTime);
+        osc.frequency.linearRampToValueAtTime(baseFrequency * 1.3, audioCtx.currentTime + 0.08);
+
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.09);
+
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.1);
+      } catch (err) {
+        console.error("Audio Synthesis Tension Sweep error:", err);
+      }
+    }
+
+    /**
+     * Synthesizes a grand victory fanfare (Digital Major Chord Arpeggio)
+     */
+    function playVictoryChimes() {
+      if (state.isMuted) return;
+      initAudio();
+      try {
+        const playTone = (frequency, delay, duration, waveform = 'sine', volume = 0.08) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+
+          osc.type = waveform;
+          osc.frequency.setValueAtTime(frequency, audioCtx.currentTime + delay);
+
+          gain.gain.setValueAtTime(volume, audioCtx.currentTime + delay);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + delay + duration);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          osc.start(audioCtx.currentTime + delay);
+          osc.stop(audioCtx.currentTime + delay + duration + 0.05);
+        };
+
+        const t = 0.08; // Arpeggio offset
+        // Synthesizing C-major chord arpeggio
+        playTone(261.63, 0, 0.4, 'triangle', 0.06);     // C4
+        playTone(329.63, t, 0.4, 'triangle', 0.06);     // E4
+        playTone(392.00, t * 2, 0.4, 'triangle', 0.06); // G4
+        playTone(523.25, t * 3, 0.5, 'sine', 0.08);     // C5
+        playTone(659.25, t * 4, 0.6, 'sine', 0.08);     // E5
+        playTone(783.99, t * 5, 0.7, 'sine', 0.08);     // G5
+        playTone(1046.50, t * 6, 1.2, 'sine', 0.1);     // C6 (Grand Peak)
+
+        // Secondary harmonic support
+        playTone(523.25, t * 7, 1.0, 'triangle', 0.04);
+        playTone(783.99, t * 8, 1.0, 'triangle', 0.04);
+      } catch (err) {
+        console.error("Audio Synthesis Victory Fanfare error:", err);
+      }
+    }
+
+
+    // ==================================================
+    // MULTI-LANGUAGE TRANSLATION ENGINE
+    // ==================================================
+    /**
+     * Switches the application language and updates all DOM nodes dynamically
+     * @param {string} lang - 'en' (English) or 'bn' (Bangla)
+     */
+    function setLanguage(lang) {
+      state.language = lang;
+
+      // Update toggle button states
+      const btnEn = document.getElementById('lang-en');
+      const btnBn = document.getElementById('lang-bn');
+
+      if (lang === 'en') {
+        btnEn.className = "px-3.5 py-1 text-xs md:text-sm font-semibold rounded-lg transition-all duration-300 bg-purple-600 text-white shadow-md focus:outline-none";
+        btnBn.className = "px-3.5 py-1 text-xs md:text-sm font-semibold rounded-lg transition-all duration-300 text-slate-400 hover:text-slate-200 focus:outline-none";
+      } else {
+        btnBn.className = "px-3.5 py-1 text-xs md:text-sm font-semibold rounded-lg transition-all duration-300 bg-purple-600 text-white shadow-md focus:outline-none";
+        btnEn.className = "px-3.5 py-1 text-xs md:text-sm font-semibold rounded-lg transition-all duration-300 text-slate-400 hover:text-slate-200 focus:outline-none";
+      }
+
+      // Update Text Elements across DOM
+      const d = i18n[lang];
+      document.getElementById('app-title').textContent = d.title;
+      document.getElementById('time-input-label').textContent = d.timeInputLabel;
+      document.getElementById('lottery-duration-input').placeholder = d.timePlaceholder;
+      document.getElementById('app-subtitle').textContent = d.subtitle;
+      document.getElementById('input-label').textContent = d.inputLabel;
+      document.getElementById('participant-input').placeholder = d.placeholder;
+      document.getElementById('duplicate-note').textContent = d.duplicateNote;
+      document.getElementById('label-total-participants').textContent = d.totalParticipants;
+      document.getElementById('label-valid-names').textContent = d.validNamesCount;
+      document.getElementById('label-status').textContent = d.statusLabel;
+      document.getElementById('label-countdown').textContent = d.countdownText;
+
+      // Update Buttons
+      document.getElementById('txt-start-btn').textContent = d.startBtn;
+      document.getElementById('txt-reset-btn').textContent = d.resetBtn;
+      document.getElementById('txt-pick-again-btn').textContent = d.pickAgainBtn;
+      document.getElementById('history-title').textContent = d.historyTitle;
+
+      // Update Modal Strings
+      document.getElementById('modal-congrats-title').textContent = d.congratsTitle;
+      document.getElementById('modal-winner-title').textContent = d.winnerTitle;
+      document.getElementById('txt-modal-draw-btn').textContent = d.againDrawBtn;
+      document.getElementById('txt-modal-close-btn').textContent = d.closeBtn;
+
+      // Update dynamic states based on translation context
+      updateStatusBadge();
+      renderShufflingDisplay();
+      renderWinnerHistory();
+    }
+
+    /**
+     * Converts a standard ISO time string to localized hours:minutes format
+     */
+    function formatTime(isoString, lang) {
+      const date = new Date(isoString);
+      if (lang === 'bn') {
+        const bnDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+        let hours = date.getHours();
+        let minutes = date.getMinutes();
+        let seconds = date.getSeconds();
+        const ampm = hours >= 12 ? 'পিএম' : 'এএম';
+        hours = hours % 12;
+        hours = hours ? hours : 12;
+
+        const mapDigits = (num) => String(num).split('').map(digit => bnDigits[Number(digit)] || digit).join('');
+        return `${mapDigits(hours)}:${mapDigits(minutes < 10 ? '0' + minutes : minutes)}:${mapDigits(seconds < 10 ? '0' + seconds : seconds)} ${ampm}`;
+      } else {
+        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      }
+    }
+
+
+    // ==================================================
+    // PARTICIPANT INPUT & PARSING LOGIC
+    // ==================================================
+    const inputArea = document.getElementById('participant-input');
+    const totalCountEl = document.getElementById('count-total');
+    const validCountEl = document.getElementById('count-valid');
+
+    // Register real-time parsing updates on input
+    inputArea.addEventListener('input', parseInputNames);
+
+    /**
+     * Parses the raw textarea content, processes boundaries, cleans whitespace, and removes duplicates
+     */
+    function parseInputNames() {
+      const rawText = inputArea.value;
+
+      // Split names by commas, newlines, or multiple spaces
+      const rawNamesArray = rawText.split(/[,\n\r\t]+|\s{2,}/);
+
+      let parsedAll = [];
+      let parsedUnique = [];
+
+      rawNamesArray.forEach(name => {
+        const trimmed = name.trim();
+        if (trimmed.length > 0) {
+          parsedAll.push(trimmed);
+          if (!parsedUnique.includes(trimmed)) {
+            parsedUnique.push(trimmed);
+          }
+        }
+      });
+
+      state.names = parsedAll;
+
+      // Only modify active pool if the lottery is in a resting 'ready' state
+      if (state.lotteryState === 'ready') {
+        state.activeNamesPool = [...parsedUnique];
+      }
+
+      // Localized dynamic counter updates
+      const totalNum = parsedAll.length;
+      const validNum = parsedUnique.length;
+
+      if (state.language === 'bn') {
+        const bnDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+        const mapToBn = (val) => String(val).split('').map(d => bnDigits[Number(d)] || d).join('');
+        totalCountEl.textContent = mapToBn(totalNum);
+        validCountEl.textContent = mapToBn(validNum);
+      } else {
+        totalCountEl.textContent = totalNum;
+        validCountEl.textContent = validNum;
+      }
+
+      updateStatusBadge();
+    }
+
+
+    // ==================================================
+    // CORE RAFFLE DRAW ENGINE
+    // ==================================================
+
+    /**
+     * Starts a standard lottery drawing round
+     */
+    function startLottery() {
+      // 1. Double check state restrictions
+      if (state.lotteryState === 'running') return;
+
+      initAudio(); // User action permits AudioContext initialization
+
+      // Re-parse input immediately to catch copy-pastes before clicking start
+      parseInputNames();
+
+      if (state.activeNamesPool.length === 0) {
+        alert(i18n[state.language].errorNoNames);
+        return;
+      }
+
+      // 2. Lock app state to running
+      state.lotteryState = 'running';
+      updateStatusBadge();
+      lockUI(true);
+
+      // 3. Reset countdown variables
+      const durationInput = document.getElementById('lottery-duration-input');
+      let customVal = parseInt(durationInput.value, 10);
+      if (isNaN(customVal) || customVal <= 0) {
+        drawDurationSeconds = 30; // default to 30s
+      } else {
+        drawDurationSeconds = customVal;
+      }
+      timeRemaining = drawDurationSeconds;
+      updateTimerUI();
+
+      // Show the countdown block
+      document.getElementById('timer-bar-container').classList.remove('hidden');
+
+      // 4. Fire high-performance shuffling name animation loop
+      let lastShuffleIndex = -1;
+      shuffleInterval = setInterval(() => {
+        if (state.activeNamesPool.length > 0) {
+          let randIndex;
+          // Ensure we don't repeat the exact same name sequentially for better visual motion
+          do {
+            randIndex = Math.floor(Math.random() * state.activeNamesPool.length);
+          } while (state.activeNamesPool.length > 1 && randIndex === lastShuffleIndex);
+
+          lastShuffleIndex = randIndex;
+          const displayEl = document.getElementById('shuffling-text');
+          displayEl.textContent = state.activeNamesPool[randIndex];
+
+          // Micro scale pop effect during shuffling
+          displayEl.style.transform = 'scale(1.03)';
+          setTimeout(() => displayEl.style.transform = 'scale(1)', 40);
+        }
+      }, 80);
+
+      // 5. Fire Audio Synchronized Beats & Clock Counts
+      runTensionAudioLoop();
+
+      // 6. Manage Countdown clock
+      timerInterval = setInterval(() => {
+        timeRemaining--;
+        updateTimerUI();
+        playTickSound();
+
+        if (timeRemaining <= 0) {
+          stopLotteryTimer();
+          finalizeWinnerDraw();
+        }
+      }, 1000);
+    }
+
+    /**
+     * Triggers synthesized tension beats that accelerate as time gets closer to 0
+     */
+    function runTensionAudioLoop() {
+      const getTensionInterval = (sec) => {
+        const pct = sec / drawDurationSeconds;
+        if (pct > 0.75) return 2000;
+        if (pct > 0.5) return 1500;
+        if (pct > 0.25) return 1000;
+        if (pct > 0.13) return 500;
+        return 250;
+      };
+
+      const loop = () => {
+        if (state.lotteryState !== 'running') return;
+
+        const ratio = (drawDurationSeconds - timeRemaining) / drawDurationSeconds;
+        playTensionSweep(ratio);
+
+        const delay = getTensionInterval(timeRemaining);
+        soundTimer = setTimeout(loop, delay);
+      };
+
+      loop();
+    }
+
+    /**
+     * Gracefully stops shuffling timers and clears process intervals
+     */
+    function stopLotteryTimer() {
+      if (shuffleInterval) clearInterval(shuffleInterval);
+      if (timerInterval) clearInterval(timerInterval);
+      if (soundTimer) clearTimeout(soundTimer);
+    }
+
+    /**
+     * Finalizes drawing logic, selects winner fairly, and fires celebrations
+     */
+    function finalizeWinnerDraw() {
+      state.lotteryState = 'finished';
+      updateStatusBadge();
+      lockUI(false);
+
+      if (state.activeNamesPool.length === 0) {
+        const displayEl = document.getElementById('shuffling-text');
+        displayEl.textContent = i18n[state.language].waitingText;
+        alert(i18n[state.language].errorNoNames);
+        return;
+      }
+
+      // Fair Random selection
+      const winnerIndex = Math.floor(Math.random() * state.activeNamesPool.length);
+      const winnerName = state.activeNamesPool[winnerIndex];
+
+      // Update round tracking
+      state.roundCount++;
+
+      // Save round data to history
+      const historyItem = {
+        round: state.roundCount,
+        name: winnerName,
+        timestamp: new Date().toISOString()
+      };
+      state.winnersHistory.unshift(historyItem); // Newest appears first
+
+      // Store current drawing index as selected winner
+      state.currentWinner = winnerName;
+
+      // Update Main board view
+      const displayEl = document.getElementById('shuffling-text');
+      displayEl.textContent = winnerName;
+      displayEl.className = "font-outfit font-black text-gold-shine text-4xl md:text-6xl uppercase tracking-widest drop-shadow-[0_0_20px_rgba(245,158,11,0.3)] animate-pulse";
+
+      // Hide timer view slowly
+      setTimeout(() => {
+        document.getElementById('timer-bar-container').classList.add('hidden');
+      }, 3000);
+
+      // Render updated widgets
+      renderWinnerHistory();
+
+      // Trigger Fanfare synthesis and show celebration Modal
+      playVictoryChimes();
+      openModal(winnerName);
+    }
+
+    /**
+     * Pick a new winner excluding the previous winner from the participant pool
+     */
+    function pickAgain() {
+      if (state.lotteryState === 'running') return;
+
+      // Remove the last selected winner from the active pool of names
+      if (state.currentWinner) {
+        state.activeNamesPool = state.activeNamesPool.filter(name => name !== state.currentWinner);
+        state.currentWinner = null;
+      }
+
+      // Re-evaluate size limits
+      if (state.activeNamesPool.length === 0) {
+        alert(state.language === 'bn'
+          ? "অংশগ্রহণকারী তালিকায় আর কোনো নাম অবশিষ্ট নেই! দয়া করে নতুন নাম যোগ করুন।"
+          : "No remaining participants left in the pool! Please add new names."
+        );
+        return;
+      }
+
+      // Clear layout classes for main shuffling board
+      const displayEl = document.getElementById('shuffling-text');
+      displayEl.className = "font-outfit font-extrabold text-3xl md:text-5xl text-purple-200 tracking-wide select-none drop-shadow-lg transition-all duration-150 break-all leading-tight uppercase";
+
+      // Re-trigger standard Lottery Drawing
+      startLottery();
+    }
+
+
+    // ==================================================
+    // WINNER HISTORY RENDERING LOGIC
+    // ==================================================
+    /**
+     * Renders history logs dynamic cards
+     */
+    function renderWinnerHistory() {
+      const container = document.getElementById('history-list');
+      const emptyState = document.getElementById('history-empty');
+      const badge = document.getElementById('round-badge');
+
+      // Update round badge text
+      badge.textContent = `${i18n[state.language].roundLabel}: ${state.roundCount}`;
+
+      if (state.winnersHistory.length === 0) {
+        emptyState.classList.remove('hidden');
+        // Delete all old card rows
+        const cards = container.querySelectorAll('.history-card-row');
+        cards.forEach(card => card.remove());
+        emptyState.textContent = i18n[state.language].historyEmpty;
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      // Remove old rendering nodes
+      const oldCards = container.querySelectorAll('.history-card-row');
+      oldCards.forEach(c => c.remove());
+
+      // Create new card elements
+      state.winnersHistory.forEach(item => {
+        const card = document.createElement('div');
+        card.className = "history-card-row flex items-center justify-between bg-slate-950/60 border border-white/5 hover:border-yellow-500/20 rounded-xl p-3.5 shadow-inner transition-all duration-300 hover:bg-slate-900/60";
+
+        const bnDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+        const mapDigits = (val) => String(val).split('').map(d => bnDigits[Number(d)] || d).join('');
+        const displayRound = state.language === 'bn' ? mapDigits(item.round) : item.round;
+
+        card.innerHTML = `
+          <div class="flex items-center gap-3.5 min-w-0">
+            <span class="font-outfit font-black text-xs text-yellow-400 bg-yellow-500/10 border border-yellow-500/20 px-2 py-0.5 rounded shadow-sm shrink-0">
+              R${displayRound}
+            </span>
+            <div class="min-w-0">
+              <p class="font-outfit font-bold text-slate-100 truncate text-sm md:text-base">${item.name}</p>
+              <p class="text-[10px] md:text-xs text-slate-400 font-medium mt-0.5">${i18n[state.language].historyTime}: ${formatTime(item.timestamp, state.language)}</p>
+            </div>
+          </div>
+          <div class="flex items-center shrink-0 pl-2">
+            <span class="text-xs font-semibold bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 px-2.5 py-0.5 rounded-full flex items-center gap-1 shadow-sm">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              ${state.language === 'bn' ? 'বিজয়ী' : 'Winner'}
+            </span>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+
+    // ==================================================
+    // CELEBRATION MODAL & CANVAS CONFETTI EFFECT
+    // ==================================================
+    let confettiTimer = null;
+
+    /**
+     * Launches repeating double confetti bursts from bottom corners
+     */
+    function launchConfettiCelebration() {
+      const end = Date.now() + 5 * 1000; // Run for 5 seconds
+
+      const frame = () => {
+        confetti({
+          particleCount: 3,
+          angle: 60,
+          spread: 55,
+          origin: { x: 0, y: 0.8 },
+          colors: ['#a855f7', '#fbbf24', '#3b82f6', '#ec4899']
+        });
+        confetti({
+          particleCount: 3,
+          angle: 120,
+          spread: 55,
+          origin: { x: 1, y: 0.8 },
+          colors: ['#a855f7', '#fbbf24', '#3b82f6', '#ec4899']
+        });
+
+        if (Date.now() < end) {
+          confettiTimer = requestAnimationFrame(frame);
+        }
+      };
+
+      frame();
+    }
+
+    /**
+     * Opens the Grand Winner Modal with smooth transitions
+     */
+    function openModal(winnerName) {
+      const modal = document.getElementById('winner-modal');
+      const card = document.getElementById('winner-modal-card');
+      const nameEl = document.getElementById('modal-winner-name');
+
+      nameEl.textContent = winnerName;
+      modal.classList.remove('hidden');
+
+      // Animate active transition classes
+      setTimeout(() => {
+        card.classList.remove('modal-enter');
+        card.classList.add('modal-enter-active');
+      }, 50);
+
+      // Launch standard canvas-confetti bursts
+      launchConfettiCelebration();
+    }
+
+    /**
+     * Closes the Winner Announcement Modal
+     */
+    function closeModal() {
+      const modal = document.getElementById('winner-modal');
+      const card = document.getElementById('winner-modal-card');
+
+      card.classList.remove('modal-enter-active');
+      card.classList.add('modal-enter');
+
+      if (confettiTimer) cancelAnimationFrame(confettiTimer);
+
+      setTimeout(() => {
+        modal.classList.add('hidden');
+      }, 200);
+    }
+
+    /**
+     * Direct click actions for Modal Pick Again CTA
+     */
+    function pickAgainFromModal() {
+      closeModal();
+      // Ensure visual transition is clean before starting secondary drawing
+      setTimeout(() => {
+        pickAgain();
+      }, 300);
+    }
+
+
+    // ==================================================
+    // AUXILIARY UTILITIES & UI MUTATIONS
+    // ==================================================
+
+    /**
+     * Resets the entire application back to initialized state
+     */
+    function resetLottery() {
+      if (state.lotteryState === 'running') return;
+
+      stopLotteryTimer();
+
+      // Clear states
+      state.currentWinner = null;
+      state.winnersHistory = [];
+      state.roundCount = 0;
+      state.lotteryState = 'ready';
+
+      // Clear input fields and trigger parser updates
+      inputArea.value = '';
+      parseInputNames();
+
+      // Reset Display board elements
+      const displayEl = document.getElementById('shuffling-text');
+      displayEl.textContent = i18n[state.language].waitingText;
+      displayEl.className = "font-outfit font-extrabold text-3xl md:text-5xl text-purple-200 tracking-wide select-none drop-shadow-lg transition-all duration-150 break-all leading-tight uppercase";
+
+      // Hide timer
+      document.getElementById('timer-bar-container').classList.add('hidden');
+
+      // Refresh listings
+      renderWinnerHistory();
+      updateStatusBadge();
+      lockUI(false);
+    }
+
+    /**
+     * Disables interaction panels during drawing rounds
+     */
+    function lockUI(shouldLock) {
+      inputArea.disabled = shouldLock;
+      document.getElementById('start-btn').disabled = shouldLock;
+      document.getElementById('reset-btn').disabled = shouldLock;
+      document.getElementById('pick-again-btn').disabled = shouldLock;
+
+      const durationInput = document.getElementById('lottery-duration-input');
+      durationInput.disabled = shouldLock;
+      if (shouldLock) {
+        durationInput.classList.add('opacity-50', 'cursor-not-allowed');
+      } else {
+        durationInput.classList.remove('opacity-50', 'cursor-not-allowed');
+      }
+
+      const startBtn = document.getElementById('start-btn');
+      if (shouldLock) {
+        inputArea.classList.add('opacity-50', 'cursor-not-allowed');
+        startBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        startBtn.classList.remove('hover:from-purple-500', 'hover:to-indigo-500');
+      } else {
+        inputArea.classList.remove('opacity-50', 'cursor-not-allowed');
+        startBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        startBtn.classList.add('hover:from-purple-500', 'hover:to-indigo-500');
+      }
+    }
+
+    /**
+     * Redraws state badges and pulses dynamically
+     */
+    function updateStatusBadge() {
+      const pulse = document.getElementById('status-pulse');
+      const badge = document.getElementById('status-badge');
+      const statusVal = document.getElementById('status-value');
+
+      const d = i18n[state.language];
+
+      if (state.lotteryState === 'running') {
+        statusVal.textContent = d.running;
+        pulse.className = "w-2.5 h-2.5 rounded-full bg-purple-500 animate-ping";
+        badge.className = "text-[10px] uppercase font-extrabold bg-purple-500/10 border border-purple-500/20 text-purple-400 px-2 py-0.5 rounded-md";
+        badge.textContent = state.language === 'bn' ? 'চলমান' : 'Live';
+      } else if (state.lotteryState === 'finished') {
+        statusVal.textContent = d.finished;
+        pulse.className = "w-2.5 h-2.5 rounded-full bg-yellow-500";
+        badge.className = "text-[10px] uppercase font-extrabold bg-yellow-500/10 border border-yellow-500/20 text-yellow-400 px-2 py-0.5 rounded-md";
+        badge.textContent = state.language === 'bn' ? 'সম্পন্ন' : 'Done';
+      } else {
+        // Ready state
+        statusVal.textContent = d.ready;
+        if (state.activeNamesPool.length > 0) {
+          pulse.className = "w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse";
+          badge.className = "text-[10px] uppercase font-extrabold bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-md";
+          badge.textContent = state.language === 'bn' ? 'প্রস্তুত' : 'OK';
+        } else {
+          pulse.className = "w-2.5 h-2.5 rounded-full bg-slate-600";
+          badge.className = "text-[10px] uppercase font-extrabold bg-slate-500/10 border border-slate-500/20 text-slate-400 px-2 py-0.5 rounded-md";
+          badge.textContent = state.language === 'bn' ? 'খালি' : 'Empty';
+        }
+      }
+    }
+
+    /**
+     * Refreshes text inside the drawing board based on active state language
+     */
+    function renderShufflingDisplay() {
+      if (state.lotteryState === 'ready' && !state.currentWinner) {
+        document.getElementById('shuffling-text').textContent = i18n[state.language].waitingText;
+      } else if (state.lotteryState === 'finished' && state.currentWinner) {
+        document.getElementById('shuffling-text').textContent = state.currentWinner;
+      }
+    }
+
+    /**
+     * Re-renders the progress bar and timer count values
+     */
+    function updateTimerUI() {
+      const circle = document.getElementById('timerCircle');
+      const counter = document.getElementById('timer-counter');
+      const progressLinear = document.getElementById('timer-linear-progress');
+      const statusText = document.getElementById('timer-status-text');
+
+      statusText.textContent = i18n[state.language].running;
+
+      // Localize remaining seconds
+      if (state.language === 'bn') {
+        const bnDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+        counter.textContent = String(timeRemaining).split('').map(d => bnDigits[Number(d)] || d).join('');
+      } else {
+        counter.textContent = timeRemaining;
+      }
+
+      // Math for SVG Circular Progress
+      // Radius = 28. Circumference = 2 * PI * 28 = 175.92
+      const maxOffset = 175.92;
+      const progressFraction = timeRemaining / drawDurationSeconds;
+      const strokeOffset = maxOffset * (1 - progressFraction);
+      circle.style.strokeDashoffset = strokeOffset;
+
+      // Linear bar progress width percentage
+      progressLinear.style.width = `${progressFraction * 100}%`;
+    }
+
+    // ==================================================
+    // SOUND CONTROLLER LOGIC
+    // ==================================================
+    const soundBtn = document.getElementById('sound-btn');
+    const soundUnmutedIcon = document.getElementById('sound-unmuted-icon');
+    const soundMutedIcon = document.getElementById('sound-muted-icon');
+
+    soundBtn.addEventListener('click', () => {
+      state.isMuted = !state.isMuted;
+      initAudio(); // User interaction permits AudioContext initialization
+
+      if (state.isMuted) {
+        soundUnmutedIcon.classList.add('hidden');
+        soundMutedIcon.classList.remove('hidden');
+      } else {
+        soundMutedIcon.classList.add('hidden');
+        soundUnmutedIcon.classList.remove('hidden');
+      }
+    });
+
+
+    // ==================================================
+    // INITIALIZATION BLOCK
+    // ==================================================
+    // Load EN language configuration on start
+    setLanguage('en');
+
+    // Feed seed data placeholder inside textarea to give a helpful starting point
+    inputArea.value = "";
+    parseInputNames();
+
+  </script>
+</body>
+
+</html>
